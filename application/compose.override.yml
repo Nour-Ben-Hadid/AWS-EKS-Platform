@@ -39,10 +39,11 @@ services:
       dockerfile: backend/Dockerfile
     # command: sleep infinity  # Infinite loop to keep container alive doing nothing
     command:
-      - fastapi
-      - dev
-      - --host
-      - "0.0.0.0"
+      - /bin/bash
+      - -c
+      - |
+        bash scripts/prestart.sh
+        exec fastapi dev --host 0.0.0.0
     develop:
       watch:
         - path: ./backend
