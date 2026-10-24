@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "aws-eks-app.fullname" . }}-migration
+  annotations:
+    # Argo CD runs this Job before applying the rest of the app,
+    # so the schema is updated before the new version starts
+    argocd.argoproj.io/hook: PreSync
+    # Remove the previous Job before creating a new one, and delete it once it succeeds
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+spec:
+  # Retry up to 3 times; if it still fails, the sync fails and the app is not updated
+  backoffLimit: 3
+  template:
+    spec:
+      # A failed pod is not restarted in place; the Job creates a new pod per retry
+      restartPolicy: Never
+      serviceAccountName: default
+      # The migration doesn't call the Kubernetes API, so no token is mounted
+      automountServiceAccountToken: false
+      containers:
+        - name: migration
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["bash", "scripts/prestart.sh"]
+
+          # Non-sensitive application configuration
+          env:
+            {{- range $key, $value := .Values.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+
+          # Database credentials and application secrets
+          envFrom:
+            - secretRef:
+                name: {{ .Values.existingSecret | quote }}
