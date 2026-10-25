@@ -3,3 +3,12 @@
 **/.env
 **/.env.*
 !.env.example
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
+**/tfplan
