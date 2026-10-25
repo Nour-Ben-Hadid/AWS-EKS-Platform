@@ -81,6 +81,7 @@ externalSecret:
   refreshInterval: 1h
   secretStoreName: aws-secretsmanager
   remoteSecretKey: aws-eks-platform/app
+  rdsSecretArn: ""
 
 volumes: []
 volumeMounts: []

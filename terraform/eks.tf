@@ -9,6 +9,9 @@ module "eks" {
   endpoint_public_access  = true
   endpoint_private_access = true
 
+  # Restrict public Kubernetes API access to my IP
+  endpoint_public_access_cidrs = [var.allowed_public_ip]
+
   # Give the Terraform creator Kubernetes administrator access.
   enable_cluster_creator_admin_permissions = true
 
