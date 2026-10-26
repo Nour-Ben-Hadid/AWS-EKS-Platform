@@ -1,7 +1,7 @@
 replicaCount: 1
 
 image:
-  repository: placeholder/aws-eks-app
+  repository: "placeholder/aws-eks-app"
   pullPolicy: IfNotPresent
   tag: "dev"
 
@@ -73,6 +73,13 @@ env:
   FRONTEND_HOST: "https://app.example.com"
   EMAILS_FROM_EMAIL: "info@example.com"
   SMTP_HOST: ""
+
+  # RDS PostgreSQL connection 
+  POSTGRES_SERVER: "REPLACE_WITH_RDS_ENDPOINT"
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: "app"
+
+  FIRST_SUPERUSER: "admin@example.com"
 
 existingSecret: "aws-eks-app-secrets"
 

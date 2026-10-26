@@ -12,3 +12,7 @@
 *.tfvars.json
 crash.log
 **/tfplan
+
+**/backend.hcl
+
+**/values-aws.local.yaml

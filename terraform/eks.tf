@@ -39,7 +39,7 @@ module "eks" {
     general = {
       name = "aws-eks-platform-nodes"
 
-      instance_types = ["t3.medium"]
+      instance_types = ["m7i-flex.large"]
       ami_type       = "AL2023_x86_64_STANDARD"
 
       min_size     = 1

@@ -7,4 +7,5 @@ terraform {
       version = ">= 5.0, < 7.0"
     }
   }
+  backend "s3" {}
 }
