@@ -1,5 +1,7 @@
-from unittest.mock import patch
+import os
+import time
 
+import httpx
 from fastapi.testclient import TestClient
 from pwdlib.hashers.bcrypt import BcryptHasher
 from sqlmodel import Session
@@ -49,19 +51,46 @@ def test_use_access_token(
 def test_recovery_password(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
-    with (
-        patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
-        patch("app.core.config.settings.SMTP_USER", "admin@example.com"),
-    ):
-        email = "test@example.com"
-        r = client.post(
-            f"{settings.API_V1_STR}/password-recovery/{email}",
-            headers=normal_user_token_headers,
-        )
-        assert r.status_code == 200
-        assert r.json() == {
-            "message": "If that email is registered, we sent a password recovery link"
-        }
+    mailpit_url = os.environ["MAILPIT_API_URL"]
+    email = "test@example.com"
+
+    # Clear previous emails
+    response = httpx.delete(f"{mailpit_url}/api/v1/messages")
+    response.raise_for_status()
+
+    # Request password recovery
+    r = client.post(
+        f"{settings.API_V1_STR}/password-recovery/{email}",
+        headers=normal_user_token_headers,
+    )
+
+    assert r.status_code == 200
+    assert r.json() == {
+        "message": "If that email is registered, we sent a password recovery link"
+    }
+
+    # Wait for Mailpit to receive the email
+    messages = []
+    for _ in range(10):
+        response = httpx.get(f"{mailpit_url}/api/v1/messages")
+        response.raise_for_status()
+        messages = response.json()["messages"]
+
+        if messages:
+            break
+        time.sleep(1)
+
+    # Verify the received email
+    assert len(messages) == 1
+    assert messages[0]["To"][0]["Address"] == email
+    assert "Password recovery" in messages[0]["Subject"]
+
+    # Verify the password reset link
+    message_id = messages[0]["ID"]
+    response = httpx.get(f"{mailpit_url}/api/v1/message/{message_id}")
+    response.raise_for_status()
+
+    assert "/reset-password?token=" in response.json()["HTML"]
 
 
 def test_recovery_password_user_not_exits(

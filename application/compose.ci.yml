@@ -1,0 +1,54 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ci-test-password
+      POSTGRES_DB: app_test
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d app_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.30.1
+
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend-tests:
+    image: aws-eks-platform-ci:local
+
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+
+    environment:
+      PROJECT_NAME: "AWS EKS Platform CI"
+      FASTAPI_ENV: development
+      SECRET_KEY: ci-only-test-secret-key-not-for-production-use
+      FIRST_SUPERUSER: admin@example.com
+      FIRST_SUPERUSER_PASSWORD: ci-admin-password
+      DATABASE_URL: postgresql://postgres:ci-test-password@db:5432/app_test
+
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_TLS: "false"
+      SMTP_SSL: "false"
+      EMAILS_FROM_EMAIL: admin@example.com
+      MAILPIT_API_URL: http://mailpit:8025
+
+    command: >
+      bash -c "bash scripts/prestart.sh &&
+               bash scripts/test.sh"
