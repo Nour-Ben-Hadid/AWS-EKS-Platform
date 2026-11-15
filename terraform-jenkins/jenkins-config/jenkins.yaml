@@ -1,0 +1,49 @@
+jenkins:
+  systemMessage: "AWS EKS Platform - DevSecOps CI"
+  numExecutors: 1
+  mode: NORMAL
+
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+
+  authorizationStrategy:
+    globalMatrix:
+      entries:
+        - user:
+            name: "admin"
+            permissions:
+              - "Overall/Administer"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: "github-credentials"
+              username: "Nour-Ben-Hadid"
+              password: "${GITHUB_PAT}"
+              description: "GitHub repository access"
+
+jobs:
+  - script: >
+      pipelineJob('AWS-EKS-Platform-CI') {
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote {
+                  url('https://github.com/Nour-Ben-Hadid/AWS-EKS-Platform.git')
+                  credentials('github-credentials')
+                }
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+          }
+        }
+      }

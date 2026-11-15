@@ -7,6 +7,9 @@ pipeline {
         disableConcurrentBuilds()
         skipDefaultCheckout()
     }
+    triggers {
+        pollSCM('H/2 * * * *')
+    }
 
     environment {
         IMAGE_NAME = 'aws-eks-platform-app'
@@ -65,43 +68,32 @@ pipeline {
         }
 
         stage('ECR Push') {
-    steps {
-        withCredentials([
-            string(
-                credentialsId: 'aws-access-key-id',
-                variable: 'AWS_ACCESS_KEY_ID'
-            ),
-            string(
-                credentialsId: 'aws-secret-access-key',
-                variable: 'AWS_SECRET_ACCESS_KEY'
-            )
-        ]) {
-            sh '''
-                set +x
-                set -eu
+            steps {
+                sh '''
+                    set +x
+                    set -eu
 
-                export DOCKER_CONFIG=$(mktemp -d)
-                trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+                    export DOCKER_CONFIG=$(mktemp -d)
+                    trap 'rm -rf "$DOCKER_CONFIG"' EXIT
 
-                aws ecr get-login-password \
-                    --region "$AWS_DEFAULT_REGION" > "$DOCKER_CONFIG/ecr-token"
+                    aws ecr get-login-password \
+                        --region "$AWS_DEFAULT_REGION" > "$DOCKER_CONFIG/ecr-token"
 
-                docker login \
-                    --username AWS \
-                    --password-stdin "${ECR_REPOSITORY%%/*}" \
-                    < "$DOCKER_CONFIG/ecr-token"
+                    docker login \
+                        --username AWS \
+                        --password-stdin "${ECR_REPOSITORY%%/*}" \
+                        < "$DOCKER_CONFIG/ecr-token"
 
-                rm -f "$DOCKER_CONFIG/ecr-token"
+                    rm -f "$DOCKER_CONFIG/ecr-token"
 
-                docker tag "$IMAGE_NAME:$IMAGE_TAG" \
-                    "$ECR_REPOSITORY:$IMAGE_TAG-$BUILD_NUMBER"
+                    docker tag "$IMAGE_NAME:$IMAGE_TAG" \
+                        "$ECR_REPOSITORY:$IMAGE_TAG-$BUILD_NUMBER"
 
-                docker push \
-                    "$ECR_REPOSITORY:$IMAGE_TAG-$BUILD_NUMBER"
-            '''
+                    docker push \
+                        "$ECR_REPOSITORY:$IMAGE_TAG-$BUILD_NUMBER"
+                '''
+            }
         }
-    }
-}
     }
 
     post {
