@@ -16,7 +16,10 @@ ARG VITE_API_URL=
 RUN bun run build
 
 
-FROM python:3.14
+FROM python:3.14-slim
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
 
 ENV PYTHONUNBUFFERED=1
 
@@ -62,5 +65,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --package app
 
 WORKDIR /app/backend/
+
+RUN /usr/local/bin/python -m pip uninstall -y pip
 
 CMD ["fastapi", "run", "--workers", "4"]
