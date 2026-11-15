@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -45,6 +46,18 @@ pipeline {
                         -t "$IMAGE_NAME:$IMAGE_TAG" \
                         -f application/backend/Dockerfile \
                         application/
+                '''
+            }
+        }
+
+        stage('Trivy Security Scan') {
+            steps {
+                sh '''
+                    trivy image \
+                        --severity HIGH,CRITICAL \
+                        --ignore-unfixed \
+                        --exit-code 1 \
+                        "$IMAGE_NAME:$IMAGE_TAG"
                 '''
             }
         }
