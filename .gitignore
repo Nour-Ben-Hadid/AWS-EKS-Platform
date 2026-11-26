@@ -16,3 +16,7 @@ crash.log
 **/backend.hcl
 
 **/values-aws.local.yaml
+
+*.tfplan
+
+trivy-report.json
