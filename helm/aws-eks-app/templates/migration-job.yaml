@@ -4,10 +4,8 @@ kind: Job
 metadata:
   name: {{ include "aws-eks-app.fullname" . }}-migration
   annotations:
-    # Argo CD runs this Job before applying the rest of the app,
-    # so the schema is updated before the new version starts
-    argocd.argoproj.io/hook: PreSync
-    # Remove the previous Job before creating a new one, and delete it once it succeeds
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "1"
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
 spec:
   # Retry up to 3 times; if it still fails, the sync fails and the app is not updated

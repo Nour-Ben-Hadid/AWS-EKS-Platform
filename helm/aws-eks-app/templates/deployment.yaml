@@ -4,6 +4,8 @@ metadata:
   name: {{ include "aws-eks-app.fullname" . }}
   labels:
     {{- include "aws-eks-app.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
 spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
