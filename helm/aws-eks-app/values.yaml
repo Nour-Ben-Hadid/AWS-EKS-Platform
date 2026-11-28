@@ -1,9 +1,9 @@
 replicaCount: 1
 
 image:
-  repository: "placeholder/aws-eks-app"
+  repository: "<ECR_REPOSITORY_URI>"
   pullPolicy: IfNotPresent
-  tag: "v2"
+  tag: "29ddcf3cd6ea-2"
 
 nameOverride: ""
 fullnameOverride: ""
@@ -74,7 +74,6 @@ env:
   SMTP_HOST: ""
 
   # RDS PostgreSQL connection 
-  POSTGRES_SERVER: "REPLACE_WITH_RDS_ENDPOINT"
   POSTGRES_PORT: "5432"
   POSTGRES_DB: "app"
 

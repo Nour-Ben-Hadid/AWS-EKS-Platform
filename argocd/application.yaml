@@ -1,0 +1,26 @@
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aws-eks-app
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    repoURL: https://github.com/Nour-Ben-Hadid/AWS-EKS-Platform.git
+    targetRevision: main
+    path: helm/aws-eks-app
+    helm:
+      releaseName: aws-eks-app
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: aws-eks-app
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

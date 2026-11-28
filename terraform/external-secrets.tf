@@ -1,3 +1,7 @@
+data "aws_secretsmanager_secret" "argocd_github" {
+  name = "aws-eks-platform/argocd-github"
+}
+
 # IAM role assumed by External Secrets Operator through EKS Pod Identity
 resource "aws_iam_role" "external_secrets" {
   name = "aws-eks-platform-external-secrets"
@@ -32,7 +36,8 @@ resource "aws_iam_role_policy" "external_secrets" {
       ]
       Resource = [
         aws_secretsmanager_secret.app.arn,
-        aws_db_instance.postgres.master_user_secret[0].secret_arn
+        aws_db_instance.postgres.master_user_secret[0].secret_arn,
+        data.aws_secretsmanager_secret.argocd_github.arn
       ]
     }]
   })

@@ -20,3 +20,6 @@ crash.log
 *.tfplan
 
 trivy-report.json
+
+__pycache__/
+*.pyc
