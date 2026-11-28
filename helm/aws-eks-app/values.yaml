@@ -67,6 +67,7 @@ autoscaling:
   targetCPUUtilizationPercentage: 70
 
 env:
+  POSTGRES_SERVER: "<RDS_ENDPOINT>"
   PROJECT_NAME: "AWS EKS Platform"
   FASTAPI_ENV: "production"
   FRONTEND_HOST: "https://app.example.com"
@@ -82,11 +83,11 @@ env:
 existingSecret: "aws-eks-app-secrets"
 
 externalSecret:
-  enabled: false
+  enabled: "true"
   refreshInterval: 1h
   secretStoreName: aws-secretsmanager
   remoteSecretKey: aws-eks-platform/app
-  rdsSecretArn: ""
+  rdsSecretArn: "<RDS_SECRET_ARN>"
 
 volumes: []
 volumeMounts: []
