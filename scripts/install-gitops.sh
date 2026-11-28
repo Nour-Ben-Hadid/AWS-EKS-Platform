@@ -69,6 +69,8 @@ helm repo add argo \
   https://argoproj.github.io/argo-helm \
   --force-update
 
+helm repo add eks https://aws.github.io/eks-charts --force-update
+
 helm repo update
 
 echo "=== Installing External Secrets Operator ==="
@@ -88,6 +90,23 @@ helm upgrade --install argocd \
   --namespace argocd \
   --create-namespace \
   --wait --timeout 10m
+
+echo "Installing AWS Load Balancer Controller..."
+
+VPC_ID=$(terraform -chdir=terraform output -raw vpc_id)
+
+helm upgrade --install aws-load-balancer-controller \
+  eks/aws-load-balancer-controller \
+  --namespace kube-system \
+  --set clusterName="$CLUSTER_NAME" \
+  --set region="$REGION" \
+  --set vpcId="$VPC_ID" \
+  --set serviceAccount.create=true \
+  --set serviceAccount.name=aws-load-balancer-controller \
+  --wait --timeout 10m
+
+kubectl rollout status deployment/aws-load-balancer-controller \
+  -n kube-system --timeout=300s
 
 echo "=== Configuring Argo CD repository credentials ==="
 
