@@ -9,6 +9,7 @@ metadata:
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
 spec:
   # Retry up to 3 times; if it still fails, the sync fails and the app is not updated
+  activeDeadlineSeconds: 600
   backoffLimit: 3
   template:
     spec:
