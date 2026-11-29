@@ -1,0 +1,10 @@
+apiVersion: v2
+name: aws-eks-monitoring
+description: Monitoring stack for the AWS EKS platform
+type: application
+version: 1.0.0
+
+dependencies:
+  - name: kube-prometheus-stack
+    version: 93.4.0
+    repository: https://prometheus-community.github.io/helm-charts
