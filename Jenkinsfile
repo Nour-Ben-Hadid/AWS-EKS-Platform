@@ -120,8 +120,7 @@ path = pathlib.Path("helm/aws-eks-app/values.yaml")
 content = path.read_text()
 new_tag = sys.argv[1]
 
-pattern = r'(?m)^(image:[ \t]*\n(?:[ \t]+[^\n]*\n)*?[ \t]+tag:[ \t]*)[^\n]+'
-
+pattern = r'(?m)^(image:[ \\t]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+tag:[ \\t]*)[^\\n]+'
 updated, count = re.subn(
     pattern,
     lambda match: match.group(1) + '"' + new_tag + '"',
