@@ -42,9 +42,12 @@ jobs:
                   credentials('github-credentials')
                 }
                 branch('*/main')
-                extensions {
-                  pathRestriction('(?s)^application/.*|^Jenkinsfile$', '')
-                }
+                  configure { gitScm ->
+                    gitScm / 'extensions' << 'hudson.plugins.git.extensions.impl.PathRestriction' {
+                      includedRegions('^application/.*|^Jenkinsfile$')
+                      excludedRegions('')
+                    }
+                  }
               }
             }
             scriptPath('Jenkinsfile')
