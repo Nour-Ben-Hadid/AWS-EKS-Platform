@@ -61,10 +61,10 @@ readinessProbe:
     port: http
 
 autoscaling:
-  enabled: false
-  minReplicas: 1
-  maxReplicas: 3
-  targetCPUUtilizationPercentage: 70
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 60
 
 env:
   POSTGRES_SERVER: "<RDS_ENDPOINT>"
