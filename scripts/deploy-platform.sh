@@ -80,7 +80,8 @@ echo "=== Installing GitOps components ==="
 
 echo "=== Deploying Argo CD Application ==="
 
-kubectl apply -f argocd/application.
+kubectl apply -f argocd/application.yaml
+
 echo "=== Registering monitoring application ==="
 kubectl apply -f argocd/monitoring-application.yaml
 

@@ -9,43 +9,76 @@ An AWS delivery platform for a FastAPI API and its bundled React frontend. Terra
 ## Architecture
 
 ```mermaid
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    background: "#f5f7fa"
+    primaryColor: "#e0e8f2"
+    primaryBorderColor: "#7089a5"
+    primaryTextColor: "#203247"
+    secondaryColor: "#dcece9"
+    secondaryBorderColor: "#59847e"
+    secondaryTextColor: "#203247"
+    tertiaryColor: "#edf0f3"
+    tertiaryBorderColor: "#8997a5"
+    tertiaryTextColor: "#203247"
+    clusterBkg: "#f3f5f8"
+    clusterBorder: "#8997a5"
+    titleColor: "#203247"
+    textColor: "#203247"
+    lineColor: "#637d95"
+    edgeLabelBackground: "#edf1f5"
+    fontSize: "15px"
+  flowchart:
+    htmlLabels: false
+    curve: linear
+    nodeSpacing: 20
+    rankSpacing: 30
+---
 flowchart TB
-    Client["Browser or API client"]
     Git["GitHub · main"]
+    Client["Browser / API client"]
 
     subgraph AWS["AWS · eu-west-1"]
-        subgraph CI["Jenkins VPC"]
+        subgraph JenkinsVPC["Jenkins VPC"]
             Jenkins["Jenkins on EC2"]
         end
-
         ECR["Amazon ECR"]
 
-        subgraph Platform["Platform VPC · two Availability Zones"]
+        subgraph PlatformVPC["Platform VPC · two AZs"]
             ALB["Public ALB"]
             RDS["Private RDS PostgreSQL"]
 
             subgraph EKS["Amazon EKS · private workers"]
+                Controller["AWS Load Balancer<br/>Controller"]
                 Argo["Argo CD"]
-                Controller["AWS Load Balancer Controller"]
-                Workload["FastAPI pods · React frontend"]
-                Monitoring["Prometheus · Grafana · Alertmanager"]
+                App["FastAPI pods<br/>React frontend"]
+                Monitor["Prometheus · Grafana<br/>Alertmanager"]
             end
         end
     end
 
     Git -->|Source| Jenkins
     Jenkins -->|Push image| ECR
-    Git -->|Helm desired state| Argo
-    Argo -.->|Reconcile| Workload
-    Argo -.->|Reconcile| Monitoring
-    Controller -.->|Manage ALB| ALB
+    Git -.->|Helm state| Argo
+    Argo -.-> App
+    Argo -.-> Monitor
+    Controller -.->|Manage| ALB
     Client -->|HTTP| ALB
-    ALB -->|Pod IP targets| Workload
-    ECR -->|Image pull| Workload
-    Workload -->|PostgreSQL| RDS
+    ALB -->|Pod IP targets| App
+    ECR -->|Image pull| App
+    App -->|SQL| RDS
 
-    classDef entry stroke-width:2px
-    class ALB entry
+    classDef control fill:#e0e8f2,stroke:#7089a5,color:#203247
+    classDef runtime fill:#dcece9,stroke:#59847e,color:#203247
+    classDef external fill:#edf0f3,stroke:#8997a5,color:#203247
+    class Jenkins,Argo,Controller control
+    class ALB,App,Monitor runtime
+    class Git,Client,ECR,RDS external
+    style PlatformVPC fill:#ebf0f6,stroke:#7890aa
+    style EKS fill:#edf5f4,stroke:#73968f
 ```
 
 The EKS worker subnets use a shared NAT gateway. RDS runs in private database subnets with PostgreSQL access scoped to the EKS node security group. The application Ingress uses public ALB subnets and directs HTTP traffic to pod IPs on port 8000. The chart also creates a ClusterIP Service on port 80. [Network configuration](terraform/vpc.tf) · [Database configuration](terraform/rds.tf) · [Application values](helm/aws-eks-app/values.yaml)
@@ -65,34 +98,65 @@ The EKS worker subnets use a shared NAT gateway. RDS runs in private database su
 ## Delivery pipeline
 
 ```mermaid
-flowchart TB
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    background: "#f5f7fa"
+    primaryColor: "#e0e8f2"
+    primaryBorderColor: "#7089a5"
+    primaryTextColor: "#203247"
+    secondaryColor: "#dcece9"
+    secondaryBorderColor: "#59847e"
+    secondaryTextColor: "#203247"
+    tertiaryColor: "#edf0f3"
+    tertiaryBorderColor: "#8997a5"
+    tertiaryTextColor: "#203247"
+    clusterBkg: "#f3f5f8"
+    clusterBorder: "#8997a5"
+    titleColor: "#203247"
+    textColor: "#203247"
+    lineColor: "#637d95"
+    edgeLabelBackground: "#edf1f5"
+    fontSize: "15px"
+  flowchart:
+    htmlLabels: false
+    curve: linear
+    nodeSpacing: 20
+    rankSpacing: 30
+---
+flowchart LR
     Source["Push to main"]
 
-    subgraph CI["Jenkins · build and publish"]
-        direction TB
-        Checkout["Poll SCM and check out revision"]
-        Test["Run backend tests"]
-        Build["Build image and gate with Trivy"]
-        Push["Publish immutable tag"]
-        Checkout --> Test --> Build --> Push
+    subgraph CI["Jenkins"]
+        Checkout["Poll and check out<br/>Run backend tests"]
+        Publish["Build · Trivy gate<br/>Publish image"]
+        Checkout --> Publish
     end
 
-    ECR["Amazon ECR"]
-    Git["GitHub · Helm desired state"]
+    ECR["Amazon ECR<br/>Immutable tag"]
+    Git["GitHub<br/>Helm image tag"]
 
-    subgraph Deploy["Argo CD · reconcile on EKS"]
-        direction TB
-        Rollout["Render Helm chart and sync release"]
+    subgraph Cluster["Amazon EKS"]
+        Argo["Argo CD<br/>Render Helm"]
+        Workload["Application<br/>rollout"]
+        Argo -.->|Sync| Workload
     end
 
     Source --> Checkout
-    Push --> ECR
-    Push -->|Commit Helm image tag| Git
-    Git --> Rollout
-    ECR -.->|Workers pull image| Rollout
+    Publish --> ECR
+    Publish -->|Then commit tag| Git
+    Git -.-> Argo
+    ECR -->|Image pull| Workload
 
-    classDef handoff stroke-width:2px
-    class Git,ECR handoff
+    classDef control fill:#e0e8f2,stroke:#7089a5,color:#203247
+    classDef runtime fill:#dcece9,stroke:#59847e,color:#203247
+    classDef external fill:#edf0f3,stroke:#8997a5,color:#203247
+    class Checkout,Publish,Argo control
+    class Workload runtime
+    class Source,ECR,Git external
+    style Cluster fill:#edf5f4,stroke:#73968f
 ```
 
 Jenkins polls `main` every two minutes with a hashed offset. Its path filter includes `application/` and `Jenkinsfile`, which keeps tag-only commits outside the intended trigger paths. The backend suite contains 58 test functions. CI uses PostgreSQL and Mailpit, applies migrations and seeds test data, runs pytest with coverage, then removes the Compose stack and its volumes. [Jenkins job](terraform-jenkins/jenkins-config/jenkins.yaml) · [Pipeline](Jenkinsfile) · [CI services](application/compose.ci.yml)
@@ -102,39 +166,72 @@ Trivy blocks publication on high or critical findings that have a fix. ECR scans
 ## Deployment lifecycle
 
 ```mermaid
+---
+config:
+  theme: base
+  htmlLabels: false
+  themeVariables:
+    background: "#f5f7fa"
+    primaryColor: "#e0e8f2"
+    primaryBorderColor: "#7089a5"
+    primaryTextColor: "#203247"
+    secondaryColor: "#dcece9"
+    secondaryBorderColor: "#59847e"
+    secondaryTextColor: "#203247"
+    tertiaryColor: "#edf0f3"
+    tertiaryBorderColor: "#8997a5"
+    tertiaryTextColor: "#203247"
+    clusterBkg: "#f3f5f8"
+    clusterBorder: "#8997a5"
+    titleColor: "#203247"
+    textColor: "#203247"
+    lineColor: "#637d95"
+    edgeLabelBackground: "#edf1f5"
+    fontSize: "15px"
+  flowchart:
+    htmlLabels: false
+    curve: linear
+    nodeSpacing: 20
+    rankSpacing: 30
+---
 flowchart TB
-    Secrets["AWS Secrets Manager · app and RDS credentials"]
-    ESO["External Secrets Operator"]
+    AWS["AWS Secrets Manager<br/>App and RDS credentials"]
 
-    subgraph Sync["Argo CD · application sync"]
-        direction TB
-        Store["Wave -2 · SecretStore"]
-        External["Wave -1 · ExternalSecret"]
-        Job["Wave 1 · migration Sync hook"]
-        Deployment["Wave 2 · Deployment"]
-        Store --> External --> Job
-        Job -->|Succeeded| Deployment
-        Job -.->|Failed| Blocked["Rollout blocked"]
+    subgraph Sync["Argo CD · sync waves"]
+        Store["−2 · SecretStore"]
+        Mapping["−1 · ExternalSecret"]
+        Job["1 · Alembic migration hook"]
+        Deploy["2 · Deployment"]
+        Blocked["Rollout blocked"]
+        Store --> Mapping --> Job
+        Job -->|Succeeded| Deploy
+        Job -->|Failed| Blocked
     end
 
-    subgraph Runtime["Kubernetes · workload and scaling"]
+    subgraph Runtime["Kubernetes · secrets and scaling"]
+        ESO["External Secrets Operator"]
         Secret["Kubernetes Secret"]
-        Pods["FastAPI pods"]
         Metrics["Metrics Server"]
-        HPA["HPA · 2 to 4 replicas"]
-        Metrics -->|Resource metrics| HPA
+        HPA["HPA · 2–4 replicas"]
+        Pods["FastAPI pods"]
+        ESO -.->|Sync| Secret
+        Metrics -->|CPU metrics| HPA
     end
 
-    External -->|Defines mappings| ESO
-    Secrets -->|Read with Pod Identity| ESO
-    ESO -->|Sync| Secret
-    Secret -.->|Environment| Job
-    Secret -.->|Environment| Pods
-    Deployment --> Pods
-    HPA -->|Adjust replica count| Deployment
+    AWS -->|Pod Identity read| ESO
+    Mapping -.->|Defines mappings| ESO
+    Secret -->|Environment| Job
+    Secret -->|Environment| Pods
+    Deploy -.->|Manages| Pods
+    HPA -.->|Scale| Deploy
 
-    classDef gate stroke-width:2px
-    class Job gate
+    classDef control fill:#e0e8f2,stroke:#7089a5,color:#203247
+    classDef runtime fill:#dcece9,stroke:#59847e,color:#203247
+    classDef external fill:#edf0f3,stroke:#8997a5,color:#203247
+    class Store,Mapping,Job,Deploy,ESO,Metrics,HPA control
+    class Secret,Pods runtime
+    class AWS,Blocked external
+    style Runtime fill:#edf5f4,stroke:#73968f
 ```
 
 The migration hook uses the release image and the same Secret as the application. It runs `alembic upgrade head` and creates the configured initial superuser if that account is absent. Argo CD advances to the Deployment after the Job succeeds. The HPA uses CPU metrics against the workload's 100m CPU request. EC2 worker capacity is configured separately in the managed node group. [Chart templates](helm/aws-eks-app/templates/) · [Migration entrypoint](application/backend/scripts/prestart.sh) · [EKS node group](terraform/eks.tf)
@@ -163,7 +260,7 @@ The bundled application carries the MIT license from the Full Stack FastAPI Temp
 Start from the repository root. Reproducing the deployment requires AWS and GitHub configuration alongside the checked-in code.
 
 - **Operator workstation** — AWS CLI with an authenticated AWS identity, Terraform 1.6 or newer, kubectl, Helm, Python 3, Bash and Git. The identity needs permission to manage the resources in both Terraform roots and access the resulting cluster. Set `allowed_public_ip` to the operator's public IPv4 CIDR for EKS API access.
-- **AWS and GitHub** — The checked-in setup uses `eu-west-1`. Create an S3 backend bucket and use separate state keys for the two Terraform roots. For a fork, update the Git URLs and usernames in Argo CD and Jenkins Configuration as Code, and use your ECR URL in the Jenkinsfile and Helm values.
+- **AWS and GitHub** — The checked-in setup uses `eu-west-1`. Create an S3 backend bucket and use separate state keys for the two Terraform roots. For your own deployment, point both Argo CD Applications, the Argo CD repository Secret template, and Jenkins Configuration as Code at your own Git repository. Update the repository usernames where configured. Keep the deployment repository private if you prefer to keep your AWS resource identifiers out of public Git.
 - **Jenkins and local tests** — EC2 user data installs Jenkins, Docker with Compose, the AWS CLI and Trivy on the build host. Docker with Compose and BuildKit is sufficient to run the backend CI locally.
 
 ### 1. Prepare AWS state and repository credentials
@@ -193,7 +290,7 @@ terraform -chdir=terraform plan -out=deploy.tfplan
 terraform -chdir=terraform apply deploy.tfplan
 ```
 
-Terraform creates the application secret entry `aws-eks-platform/app`. Populate it with nonempty `SECRET_KEY` and `FIRST_SUPERUSER_PASSWORD` values through Secrets Manager. RDS generates its own master credentials. Run the helper below to read the RDS hostname and secret ARN from Terraform outputs into Helm values. Review `env.FIRST_SUPERUSER`, `env.FRONTEND_HOST` and any mail settings for your environment. [RDS values helper](scripts/update-rds-gitops.py) · [Application settings](application/backend/app/core/config.py)
+Terraform creates the application secret entry `aws-eks-platform/app`. Populate it with nonempty `SECRET_KEY` and `FIRST_SUPERUSER_PASSWORD` values through Secrets Manager. RDS generates its own master credentials. In `helm/aws-eks-app/values.yaml`, replace `<RDS_ENDPOINT>` with the `rds_endpoint` Terraform output and `<RDS_SECRET_ARN>` with `rds_secret_arn`. The helper below fills in both fields from your current Terraform state. Review `env.FIRST_SUPERUSER`, `env.FRONTEND_HOST` and any mail settings for your environment. [RDS values helper](scripts/update-rds-gitops.py) · [Application settings](application/backend/app/core/config.py)
 
 ```bash
 python3 scripts/update-rds-gitops.py
@@ -210,7 +307,7 @@ terraform -chdir=terraform-jenkins plan -out=jenkins.tfplan
 terraform -chdir=terraform-jenkins apply jenkins.tfplan
 ```
 
-Publish your environment-specific Helm and Jenkins configuration to `main`. Use the bootstrapped `AWS-EKS-Platform-CI` job to publish the first image and verify that the resulting Git commit references a tag in your ECR repository before registering the application. A new registry starts empty, and the checked-in image coordinates belong to the original environment. [Jenkins bootstrap](terraform-jenkins/user-data.sh) · [Job definition](terraform-jenkins/jenkins-config/jenkins.yaml)
+Replace `<ECR_REPOSITORY_URI>` in both `Jenkinsfile` and `helm/aws-eks-app/values.yaml` with your `ecr_repository_url` Terraform output. Publish your configured files to `main` in your own deployment repository. Run the bootstrapped `AWS-EKS-Platform-CI` job to publish the first image and replace `<IMAGE_TAG>` in Helm values. Verify that the resulting tag exists in your ECR repository before registering the application. [Jenkins bootstrap](terraform-jenkins/user-data.sh) · [Job definition](terraform-jenkins/jenkins-config/jenkins.yaml)
 
 ### 4. Install controllers and register the GitOps applications
 

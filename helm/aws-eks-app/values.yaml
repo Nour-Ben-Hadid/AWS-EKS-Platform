@@ -3,7 +3,7 @@ replicaCount: 2
 image:
   repository: "<ECR_REPOSITORY_URI>"
   pullPolicy: IfNotPresent
-  tag: "ba4824aa0017-2"
+  tag: "<IMAGE_TAG>"
 
 nameOverride: ""
 fullnameOverride: ""
