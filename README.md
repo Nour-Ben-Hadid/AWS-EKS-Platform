@@ -1,10 +1,10 @@
 # AWS EKS Platform
 
-An AWS delivery platform for a FastAPI API and its bundled React frontend. Terraform provisions the infrastructure, Jenkins turns source changes into tested and scanned container images, and Argo CD rolls out the version declared in Git. Each release ties an ECR image back to a source revision and runs database migrations before updating the workload.
+A complete Cloud/DevOps platform deployed on AWS EKS, combining infrastructure provisioning with Terraform, CI/CD automation through Jenkins, GitOps deployments with Argo CD and Helm, and monitoring with Prometheus and Grafana.
+
+The platform runs a containerized FastAPI application with a React frontend and PostgreSQL database. It includes automated security scanning, secrets management, and CPU-based autoscaling.
 
 [Architecture](#architecture) · [Technology stack](#technology-stack) · [Delivery pipeline](#delivery-pipeline) · [Deployment lifecycle](#deployment-lifecycle) · [Getting started](#getting-started) · [Operations](#operations)
-
-> **Validated pod autoscaling:** In a manual functional test, the FastAPI deployment scaled from **2 to 4 pods**. The checked-in HPA targets **60% average CPU utilization** and sets two and four replicas as the lower and upper bounds.
 
 ## Architecture
 
@@ -351,6 +351,8 @@ Use the Ingress address to check `GET /api/v1/utils/health-check/`. The route co
 
 The HPA targets **60% average CPU utilization** relative to the application container's **100m CPU request**. It reads resource metrics from Metrics Server and adjusts the Deployment between **2 and 4 replicas**. Worker capacity is configured separately through the EKS managed node group, with a desired size of two and bounds of one to three.
 
+In a manual functional test, the FastAPI deployment scaled from **2 to 4 pods**.
+
 ```bash
 kubectl top pods -n aws-eks-app
 kubectl get hpa -n aws-eks-app
@@ -381,9 +383,3 @@ EKS, worker and Jenkins EC2 instances, RDS, the NAT gateway, ALB, EBS volumes, E
 Review teardown for each Terraform root and for resources created outside Terraform. Back up application data and monitoring data you want to keep. RDS deletion protection is disabled and Terraform skips the final snapshot. The monitoring StorageClass has a `Delete` reclaim policy, and the ECR repository allows deletion while it contains images.
 
 Coordinate Argo CD reconciliation before removing workloads so they stay removed. Remove the application Ingress and verify that AWS has removed its load balancer and target groups while the controller and cluster are still available. Review persistent volume and claim deletion while the CSI driver can reconcile them. Review destroy plans for both roots and account separately for Helm releases, pre-created secrets, the Jenkins ECR policy and the S3 state backend. Keep the backend available until Terraform has finished. [RDS settings](terraform/rds.tf) · [Storage class](terraform/storage-class.tf) · [ECR settings](terraform/ecr.tf)
-
-## Future work
-
-- Add EC2 node autoscaling to handle pods pending for lack of capacity.
-- Add an ACM-backed HTTPS listener and DNS for the public application endpoint.
-- Introduce a dedicated database role for the runtime, exercise restore procedures and route actionable alerts to an operator.
